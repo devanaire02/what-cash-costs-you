@@ -2,6 +2,8 @@ import { createRequire } from 'node:module'; import { execSync } from 'node:chil
 const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/x.js')('playwright');
 const [,, base, dir, w, h, z] = process.argv, b = await chromium.launch({ channel: 'chrome' }), c = await b.newContext({ viewport: { width: Math.round(w / z), height: Math.round(h / z) }, deviceScaleFactor: +z }), p = await c.newPage(), tag = `${w}x${h}@${z}`, bad = [], reqs = new Set();
 p.on('pageerror', e => bad.push('ERR ' + e.message)); p.on('console', m => m.type() === 'error' && bad.push('CON ' + m.text())); p.on('request', r => r.url().startsWith('http') && reqs.add(r.url()));
+/* the real yields change daily, so the checks use one fixed day */
+await p.addInitScript(() => Object.defineProperty(window, 'YIELDS', { writable: false, value: { asOf: '2026-12-29', FZDXX: { d7: 4.06, d30: 3.96 }, FZEXX: { d7: 2.88, d30: 2.74 } } }));
 await p.goto(base + 'index.html'); await p.waitForTimeout(1300);
 /* text cut off, text running past the panel or page, numbers over labels, sideways scroll */
 const look = async name => { const r = await p.evaluate(() => { const out = [], vis = e => { const q = e.getBoundingClientRect(), s = getComputedStyle(e); return q.width > 0 && q.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('.hidep'); };
