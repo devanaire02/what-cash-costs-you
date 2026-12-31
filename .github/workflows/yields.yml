@@ -1,0 +1,25 @@
+name: Daily fund yields
+on:
+  schedule:
+    - cron: '23 11 * * 1-6'
+    - cron: '47 14 * * 1-6'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: yields
+jobs:
+  yields:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node pipeline/yields.mjs
+      - run: |
+          git diff --quiet data/yields.js && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Fund yields" data/yields.js
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done; exit 1
